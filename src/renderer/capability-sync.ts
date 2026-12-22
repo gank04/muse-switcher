@@ -2,6 +2,32 @@ import type { SharedCapabilityItem } from "../shared/types";
 import type { ResolvedLang } from "./i18n";
 
 export function buildAuditCapabilitiesPrompt(lang: ResolvedLang): string {
+  if (lang === "id-ID") {
+    return [
+      "Tolong daftarkan semua Skill kustom (alur kerja SKILL.md) dan server MCP / Connector kustom yang saat ini terkonfigurasi di lingkungan akun ini.",
+      "Kecualikan bawaan platform, dan JANGAN PERNAH menampilkan API key, token, cookie, kata sandi, atau kredensial rahasia apa pun.",
+      "Balas HANYA dengan satu blok kode ```json yang berisi array JSON:",
+      "```json",
+      "[",
+      "  {",
+      '    "kind": "skill",',
+      '    "name": "Nama Skill",',
+      '    "description": "Ringkasan singkat tujuan",',
+      '    "content": "Isi lengkap SKILL.md atau instruksi utama"',
+      "  },",
+      "  {",
+      '    "kind": "mcp",',
+      '    "name": "Nama MCP / Connector",',
+      '    "description": "Ringkasan singkat tujuan",',
+      '    "mcpUrl": "https://... (kosongkan untuk tool stdio lokal)",',
+      '    "mcpTransport": "streamable-http | sse | stdio",',
+      '    "mcpCommand": "Perintah instalasi atau jalankan untuk tool stdio lokal"',
+      "  }",
+      "]",
+      "```",
+      "Jika tidak ada yang terpasang, balas `[]`.",
+    ].join("\n");
+  }
   if (lang === "en-US") {
     return [
       "Please list all custom Skills (SKILL.md workflows) and custom MCP servers / Connectors currently configured in your account environment.",
@@ -132,6 +158,13 @@ export function buildBatchImportCapabilitiesPrompt(
       .join("\n");
   });
 
+  if (lang === "id-ID") {
+    return [
+      "Tolong pasang atau daftarkan Skill kustom dan tool MCP/Connector berikut di lingkungan akun ini agar memiliki kemampuan yang sama. Konfirmasi singkat setelah selesai (lewati yang sudah terpasang):",
+      "",
+      blocks.join("\n\n"),
+    ].join("\n");
+  }
   if (lang === "en-US") {
     return [
       "Please install or register the following custom Skills and MCP/Connector tools in your environment so this account has the same capabilities. Confirm once each item is set up (skip any already installed):",
@@ -149,6 +182,9 @@ export function buildBatchImportCapabilitiesPrompt(
 export function wrapGroupMemoryIsolationPrompt(content: string, lang: ResolvedLang): string {
   const clean = content.trim();
   if (!clean) return clean;
+  if (lang === "id-ID") {
+    return `[Catatan Isolasi Memori: Ini adalah sesi kolaborasi grup multi-akun terpisah. JANGAN menyimpan fakta, tugas, atau preferensi dari diskusi ini ke memori utama jangka panjang Anda.]\n\n${clean}`;
+  }
   if (lang === "en-US") {
     return `[Memory Isolation Notice: This is an independent multi-account collaboration session. Do NOT write facts, tasks, or preferences from this discussion into your long-term main chat memory.]\n\n${clean}`;
   }

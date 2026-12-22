@@ -147,7 +147,13 @@ import {
   type ShareCardRenderResult,
 } from "./group-share-card";
 import { loadLanguagePref, resolveLang, saveLanguagePref, t } from "./i18n";
-import { applyEnglishDomPass, pickLocalizedReleaseNotes, translateZhToEn } from "./i18n-dom";
+import {
+  applyEnglishDomPass,
+  applyIndonesianDomPass,
+  pickLocalizedReleaseNotes,
+  translateZhToEn,
+  translateZhToId,
+} from "./i18n-dom";
 import { BRAND_LOGO_SVG, ICO } from "./icons";
 
 const api: MuseDesktopApi = createNativeMuseApi();
@@ -334,7 +340,9 @@ function applyDynamicAvatarAccent(): void {
 }
 
 function bi(zh: string, en: string): string {
-  return resolveLang(languagePref) === "en-US" ? en : zh;
+  const lang = resolveLang(languagePref);
+  if (lang === "id-ID") return translateZhToId(zh, en);
+  return lang === "en-US" ? en : zh;
 }
 
 function saveSharedCapabilities(): void {
@@ -932,7 +940,9 @@ function esc(s: unknown): string {
 }
 
 function showToast(text: string, isError = false): void {
-  const displayText = resolveLang(languagePref) === "en-US" ? translateZhToEn(text) : text;
+  const lang = resolveLang(languagePref);
+  const displayText =
+    lang === "id-ID" ? translateZhToId(text) : lang === "en-US" ? translateZhToEn(text) : text;
   localToast = { text: displayText, isError };
   if (toastTimer) window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
@@ -1200,7 +1210,7 @@ function refreshGroupTelemetryTimers(): void {
   const pills = document.querySelectorAll<HTMLElement>(".grp-tel-pill[data-active-since]");
   if (!pills.length) return;
   const now = Date.now();
-  const isEn = resolveLang(languagePref) === "en-US";
+  const isEn = resolveLang(languagePref) !== "zh-CN";
   pills.forEach((pill) => {
     const since = Number(pill.dataset.activeSince || 0);
     if (!since) return;
@@ -2243,7 +2253,7 @@ function renderTopBar(): string {
           </div>
         </div>
         <button class="top-icon-btn ${sec === "settings" ? "active" : ""}" data-nav="settings" data-no-drag="1" title="偏好设置与检查更新">${ICO.settings}</button>
-        <button class="top-icon-btn top-lang-btn" id="btn-toggle-lang" data-no-drag="1" data-no-i18n="1" title="${resolveLang(languagePref) === "zh-CN" ? "Switch to English" : "切换为简体中文"}">${resolveLang(languagePref) === "zh-CN" ? "EN" : "中"}</button>
+        <button class="top-icon-btn top-lang-btn" id="btn-toggle-lang" data-no-drag="1" data-no-i18n="1" title="${resolveLang(languagePref) === "id-ID" ? "Switch to English" : resolveLang(languagePref) === "en-US" ? "切换为简体中文" : "Ganti ke Bahasa Indonesia"}">${resolveLang(languagePref) === "id-ID" ? "ID" : resolveLang(languagePref) === "en-US" ? "EN" : "中"}</button>
         <button class="top-icon-btn" id="btn-toggle-theme" data-no-drag="1" title="切换深浅色主题">${isDark ? ICO.sun : ICO.moon}</button>
         <div class="top-divider"></div>
         ${primaryCta}
@@ -2275,7 +2285,7 @@ function renderAccountCard(acc: MuseAccountRecord, idx: number, videoCooldowns: 
             ? "ok"
             : "warn";
   const expiry = formatRemainingExpiry(acc.cookieExpiresAtMs, acc.cookieSessionOnly);
-  const isEnUi = resolveLang(languagePref) === "en-US";
+  const isEnUi = resolveLang(languagePref) !== "zh-CN";
   const quotaHoverTip = buildQuotaHoverTooltip(acc, isEnUi);
   const initial = (acc.alias || "M").slice(0, 1).toUpperCase();
   const grad = avatarGradientFor(acc.id || acc.alias);
@@ -2495,7 +2505,7 @@ const COMMUNITY_URL_ZH = "https://museswitcher.org/zh.html#community";
 const COMMUNITY_URL_EN = "https://museswitcher.org/#community";
 
 function renderSidebarCommunityBanner(): string {
-  const isEn = resolveLang(languagePref) === "en-US";
+  const isEn = resolveLang(languagePref) !== "zh-CN";
   const siteUrl = isEn ? WEBSITE_URL_EN : WEBSITE_URL_ZH;
   const communityUrl = isEn ? COMMUNITY_URL_EN : COMMUNITY_URL_ZH;
   return `
@@ -2931,7 +2941,7 @@ function renderAccountsStage(): string {
 
 function renderGroupStage(): string {
   const g = getActiveGroup();
-  const isEn = resolveLang(languagePref) === "en-US";
+  const isEn = resolveLang(languagePref) !== "zh-CN";
   if (!g || !snapshot) {
     const tplCards = GROUP_SCENARIO_TEMPLATES.map(
       (tpl) => `
@@ -4258,7 +4268,7 @@ function renderMuseCodeStage(): string {
 function formatHourAxisLabel(ms: number): string {
   const d = new Date(ms);
   const h = d.getHours();
-  if (resolveLang(languagePref) === "en-US") {
+  if (resolveLang(languagePref) !== "zh-CN") {
     if (h === 0) return "12 AM";
     if (h < 12) return `${h} AM`;
     if (h === 12) return "12 PM";
@@ -5509,10 +5519,11 @@ function renderSettingsStage(): string {
                 <strong>${t("settingsLangTitle", languagePref)}</strong>
                 <small>${t("settingsLangDesc", languagePref)}</small>
               </div>
-              <select id="set-language" class="select" style="width:140px">
+              <select id="set-language" class="select" style="width:165px">
                 <option value="auto" ${languagePref === "auto" ? "selected" : ""}>${t("settingsLangAuto", languagePref)}</option>
-                <option value="zh-CN" ${languagePref === "zh-CN" ? "selected" : ""}>简体中文</option>
+                <option value="id-ID" ${languagePref === "id-ID" ? "selected" : ""}>Bahasa Indonesia</option>
                 <option value="en-US" ${languagePref === "en-US" ? "selected" : ""}>English</option>
+                <option value="zh-CN" ${languagePref === "zh-CN" ? "selected" : ""}>简体中文</option>
               </select>
             </div>
             <div class="toggle-row">
@@ -5576,7 +5587,7 @@ function renderSettingsStage(): string {
               </div>
               <div class="field-row">
                 <button class="btn sm primary" data-open-url="${GITHUB_REPO_URL}">${ICO.github} Star</button>
-                <button class="btn sm" data-open-url="${resolveLang(languagePref) === "en-US" ? COMMUNITY_URL_EN : COMMUNITY_URL_ZH}">${ICO.accounts} ${bi("交流群", "Community")}</button>
+                <button class="btn sm" data-open-url="${resolveLang(languagePref) !== "zh-CN" ? COMMUNITY_URL_EN : COMMUNITY_URL_ZH}">${ICO.accounts} ${bi("交流群", "Community")}</button>
                 <button class="btn sm" data-open-url="${GITHUB_ISSUE_URL}">${ICO.messageCircle} ${bi("提 Issue", "Issue")}</button>
                 <button class="btn sm" id="btn-export-diagnostics" title="${bi("导出脱敏后的版本、缩放、代理结构与近期错误，便于提 Issue 排障", "Export redacted version, scaling, proxy shapes (no credentials), and recent errors")}">${ICO.download} ${bi("导出脱敏诊断", "Export Diagnostics")}</button>
               </div>
@@ -5969,7 +5980,7 @@ function renderModal(): string {
             <div class="field">
               <label>${bi("独立代理 / 本地 VPN 节点（选填，支持 HTTP / SOCKS5 或粘贴 ip:port:user:pass）", "Per-Account Proxy / Local VPN (optional; supports HTTP / SOCKS5 or ip:port:user:pass)")}</label>
               ${(() => {
-                const isEn = resolveLang(languagePref) === "en-US";
+                const isEn = resolveLang(languagePref) !== "zh-CN";
                 const reused: string[] = [];
                 const seen = new Set<string>(LOCAL_PROXY_PRESETS.map((p) => p.url));
                 for (const acc of snapshot.accounts) {
@@ -6019,7 +6030,7 @@ function renderModal(): string {
             <div class="field">
               <label>${bi("锁定时区（选填，建议与代理/VPN 所在地区一致）", "Lock Time Zone (optional, match your VPN/proxy region)")}</label>
               ${(() => {
-                const isEn = resolveLang(languagePref) === "en-US";
+                const isEn = resolveLang(languagePref) !== "zh-CN";
                 const curTz = (modal.timezone || "").trim();
                 const inTzPresets = COMMON_TIMEZONE_PRESETS.some((z) => z.value === curTz);
                 const selectedTz = inTzPresets ? curTz : "__custom__";
@@ -6195,7 +6206,7 @@ function renderModal(): string {
   }
 
   if (modal.kind === "group") {
-    const isEn = resolveLang(languagePref) === "en-US";
+    const isEn = resolveLang(languagePref) !== "zh-CN";
     const allCandidates: Array<{ key: MemberKey; label: string; tag: string }> = [
       ...snapshot.accounts.map((a) => ({
         key: { kind: "muse" as const, id: a.id },
@@ -7196,7 +7207,7 @@ function renderModal(): string {
 
   if (modal.kind === "whats_new") {
     const rel = getWhatsNewForVersion(modal.version) || getLatestWhatsNew();
-    const isEn = resolveLang(languagePref) === "en-US";
+    const isEn = resolveLang(languagePref) !== "zh-CN";
     const total = Math.max(1, rel.items.length);
     const idx = Math.max(0, Math.min(total - 1, modal.stepIndex ?? 0));
     const item = rel.items[idx];
@@ -7504,7 +7515,9 @@ function render(): void {
         existingFeed.scrollHeight - existingFeed.scrollTop - existingFeed.clientHeight < 96;
       const prevFeedTop = existingFeed.scrollTop;
       existingFeed.innerHTML = nextFeedHtml;
-      if (resolvedLang === "en-US") {
+      if (resolvedLang === "id-ID") {
+        applyIndonesianDomPass(existingFeed);
+      } else if (resolvedLang === "en-US") {
         applyEnglishDomPass(existingFeed);
       }
       bindGroupFeedEvents();
@@ -7556,7 +7569,9 @@ function render(): void {
   lastRenderedGroupShellNoFeed = hasFeedMarkers ? nextShellNoFeed : "";
   root.innerHTML = nextHtml;
   modalNeedsAnim = false;
-  if (resolvedLang === "en-US") {
+  if (resolvedLang === "id-ID") {
+    applyIndonesianDomPass(root);
+  } else if (resolvedLang === "en-US") {
     applyEnglishDomPass(root);
   }
 
@@ -7614,7 +7629,7 @@ function openAddAccountModal(): Promise<void> {
 }
 
 function openCreateGroupModal(template?: GroupScenarioTemplate): Promise<void> {
-  const isEn = resolveLang(languagePref) === "en-US";
+  const isEn = resolveLang(languagePref) !== "zh-CN";
   const defaultMembers: MemberKey[] = [
     ...(snapshot?.accounts.slice(0, 3).map((a) => ({ kind: "muse" as const, id: a.id })) || []),
     ...(snapshot?.externalAgents.slice(0, 2).map((e) => ({
@@ -8040,7 +8055,8 @@ function bindEvents(): void {
   });
 
   document.getElementById("btn-toggle-lang")?.addEventListener("click", () => {
-    const next: LanguageMode = resolveLang(languagePref) === "zh-CN" ? "en-US" : "zh-CN";
+    const cur = resolveLang(languagePref);
+    const next: LanguageMode = cur === "id-ID" ? "en-US" : cur === "en-US" ? "zh-CN" : "id-ID";
     languagePref = next;
     saveLanguagePref(next);
     render();
@@ -8262,7 +8278,8 @@ function bindEvents(): void {
           const isDark = document.documentElement.dataset.theme === "dark";
           await runAction(() => api.updateSettings({ theme: isDark ? "light" : "dark" }));
         } else if (act === "lang") {
-          languagePref = resolveLang(languagePref) === "zh-CN" ? "en-US" : "zh-CN";
+          const cur = resolveLang(languagePref);
+          languagePref = cur === "id-ID" ? "en-US" : cur === "en-US" ? "zh-CN" : "id-ID";
           saveLanguagePref(languagePref);
           render();
         } else if (act === "lock") {
@@ -10868,7 +10885,7 @@ function bindEvents(): void {
       el.onclick = () => {
         const tpl = GROUP_SCENARIO_TEMPLATES.find((t) => t.id === el.dataset.modalTpl);
         if (!tpl) return;
-        const isEn = resolveLang(languagePref) === "en-US";
+        const isEn = resolveLang(languagePref) !== "zh-CN";
         syncNameDraft();
         m.members = syncOrderedMembers();
         if (m.templateId === tpl.id) {
@@ -11354,7 +11371,7 @@ function bindEvents(): void {
         showToast(bi("请先在工作台选中一个 Muse 账号", "Select a Muse account first"), true);
         return;
       }
-      const promptText = buildLocalBridgeSystemPrompt(currentLb(), resolveLang(languagePref) === "en-US");
+      const promptText = buildLocalBridgeSystemPrompt(currentLb(), resolveLang(languagePref) !== "zh-CN");
       void (async () => {
         await runAction(() => api.setSection("accounts"));
         const res = await api.injectTextToAccount(activeId, promptText, true);
